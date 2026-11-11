@@ -36,6 +36,8 @@ class DeviceState {
     this.logistics,
     this.beaconConfig,
     this.cachedName,
+    this.writtenIntervalCode,
+    this.writtenTxPower,
   });
 
   final String deviceId;
@@ -65,6 +67,10 @@ class DeviceState {
   /// FFC2 名称写入后的 App 缓存（固件读不回来）。
   final String? cachedName;
 
+  /// A6/A7 写入成功后的 App 缓存。连接期间不扫描，广播里的旧值不可信。
+  final int? writtenIntervalCode;
+  final int? writtenTxPower;
+
   String get displayName =>
       cachedName ?? name ?? (deviceId.isNotEmpty ? deviceId : 'Unknown');
 
@@ -89,6 +95,8 @@ class DeviceState {
     bool clearLogistics = false,
     IBeaconConfig? beaconConfig,
     String? cachedName,
+    int? writtenIntervalCode,
+    int? writtenTxPower,
   }) =>
       DeviceState(
         deviceId: deviceId,
@@ -111,6 +119,8 @@ class DeviceState {
         logistics: clearLogistics ? null : (logistics ?? this.logistics),
         beaconConfig: beaconConfig ?? this.beaconConfig,
         cachedName: cachedName ?? this.cachedName,
+        writtenIntervalCode: writtenIntervalCode ?? this.writtenIntervalCode,
+        writtenTxPower: writtenTxPower ?? this.writtenTxPower,
       );
 }
 

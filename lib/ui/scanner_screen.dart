@@ -74,16 +74,19 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           ),
           body: _body(context, state, c),
         ),
-        if (state.showPasswordDialog)
-          _overlay(c.dismissPasswordDialog, const PasswordDialog()),
-        if (state.showStartConfirmDialog)
-          _overlay(c.dismissStartConfirmDialog, const StartConfirmDialog()),
-        if (state.showLogisticsDialog)
-          _overlay(c.dismissLogisticsDialog, const LogisticsDialog()),
+        // Stack 中后声明的在上层。记录页里二次弹出的确认/物流/密码弹窗
+        // 必须排在 RecordDialog 之后，否则会被记录弹窗盖住，表现为点击无反应。
         if (state.showParamDialog)
           _overlay(c.dismissParamDialog, const ParamDialog()),
         if (state.showRecordDialog)
           _overlay(c.dismissRecordDialog, const RecordDialog()),
+        if (state.showStartConfirmDialog)
+          _overlay(c.dismissStartConfirmDialog, const StartConfirmDialog()),
+        if (state.showLogisticsDialog)
+          _overlay(c.dismissLogisticsDialog, const LogisticsDialog()),
+        // 清除记录前会要求密码；此时记录弹窗仍开着，密码框必须在最上层。
+        if (state.showPasswordDialog)
+          _overlay(c.dismissPasswordDialog, const PasswordDialog()),
       ],
     );
   }

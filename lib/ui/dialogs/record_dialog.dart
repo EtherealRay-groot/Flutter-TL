@@ -80,6 +80,16 @@ class _RecordDialogState extends ConsumerState<RecordDialog> {
             style: FilledButton.styleFrom(
               backgroundColor: bg,
               foregroundColor: fg,
+              // 记录中按钮整体禁用；原 Compose 对「当前记录间隔」显式设置了
+              // disabledContainerColor = error，否则红色会被禁用态灰色盖掉。
+              disabledBackgroundColor:
+                  (isDeviceInterval && isRecording)
+                  ? theme.colorScheme.error
+                  : null,
+              disabledForegroundColor:
+                  (isDeviceInterval && isRecording)
+                  ? theme.colorScheme.onPrimary
+                  : null,
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
               minimumSize: const Size(0, 36),
             ),

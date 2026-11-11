@@ -17,6 +17,8 @@ class FakeBleTransport implements BleTransport {
 
   final StreamController<bool> _connectionStates =
       StreamController<bool>.broadcast();
+  final StreamController<BleScanResult> _scanResults =
+      StreamController<BleScanResult>.broadcast();
 
   bool get isConnected => _connected;
   bool _connected = false;
@@ -25,7 +27,10 @@ class FakeBleTransport implements BleTransport {
 
   @override
   Stream<BleScanResult> scan({List<String> withServices = const []}) =>
-      const Stream.empty();
+      _scanResults.stream;
+
+  /// 模拟扫描到设备。
+  void emitScan(BleScanResult result) => _scanResults.add(result);
 
   @override
   Future<void> stopScan() async {}
@@ -114,6 +119,7 @@ class FakeBleTransport implements BleTransport {
   @override
   Future<void> dispose() async {
     await _connectionStates.close();
+    await _scanResults.close();
   }
 
   String _key(String service, String characteristic) =>

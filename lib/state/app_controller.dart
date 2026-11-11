@@ -555,8 +555,10 @@ class AppController extends Notifier<AppState> {
       beaconCompany: beacon?.companyId ?? IBeaconCodec.defaultCompany,
       beaconRssi1m: beacon?.rssi1m ?? IBeaconCodec.defaultRssi1m,
       beaconParsed: beacon != null,
-      currentIntervalCode: sensor?.intervalCode ?? 5,
-      currentTxPower: sensor?.txPowerLevel ?? 4,
+      // 连接期间不扫描，sensor 可能还是写入前的旧广播包；
+      // 本次会话写入成功的值优先，否则再退回广播值/固件默认值。
+      currentIntervalCode: d.writtenIntervalCode ?? sensor?.intervalCode ?? 5,
+      currentTxPower: d.writtenTxPower ?? sensor?.txPowerLevel ?? 4,
       paramFieldResults: const [],
       clearEditResult: true,
       paramBusy: false,
@@ -791,6 +793,14 @@ class AppController extends Notifier<AppState> {
           cachedName: results.any((r) => r.suffix == 'C2' && r.ok)
               ? state.beaconName
               : d.cachedName,
+          // A6/A7 没有 GATT 读回接口；扫描又只在未连接时进行。
+          // 缓存 ACK 确认过的值，避免重开弹窗时被旧广播包覆盖。
+          writtenIntervalCode: results.any((r) => r.suffix == 'A6' && r.ok)
+              ? state.currentIntervalCode
+              : d.writtenIntervalCode,
+          writtenTxPower: results.any((r) => r.suffix == 'A7' && r.ok)
+              ? state.currentTxPower
+              : d.writtenTxPower,
         ),
       );
     }

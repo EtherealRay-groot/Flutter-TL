@@ -56,11 +56,12 @@ class _ParamDialogState extends ConsumerState<ParamDialog> {
     0x02: '+2.5 dBm',
     0x01: '+1.5 dBm',
     0x00: '0 dBm',
-    0xFF: '-0.5~-1 dBm',
-    0xFB: '-5 dBm',
-    0xF7: '-9 dBm',
-    0xEE: '-18 dBm',
-    0xD1: '-47 dBm',
+    // 广播/FFA7 里的发射功率是 signed int8 dBm 原值，负档必须用负数匹配。
+    -1: '-0.5~-1 dBm',
+    -5: '-5 dBm',
+    -9: '-9 dBm',
+    -18: '-18 dBm',
+    -47: '-47 dBm',
   };
 
   @override
@@ -96,6 +97,11 @@ class _ParamDialogState extends ConsumerState<ParamDialog> {
     final c = ref.read(appControllerProvider.notifier);
     final theme = Theme.of(context);
     final nameBytes = utf8.encode(_name.text.trim()).length;
+
+    // 固件允许任意 int8 dBm；不在预设档位时补一个当前值选项，
+    // 否则 DropdownButton 找不到匹配值（调试态断言、发布态显示为空）。
+    final txPowerOptions = Map<int, String>.from(_txPowerOptions);
+    txPowerOptions.putIfAbsent(_txPower, () => '$_txPower dBm');
 
     // 紧凑输入框：与原 Compose 一样单行，但压掉多余的内边距，
     // 让 9 个字段在 460dp 的滚动区里尽量多显示几行。
@@ -166,7 +172,7 @@ class _ParamDialogState extends ConsumerState<ParamDialog> {
                 DropdownButtonFormField<int>(
                   initialValue: _txPower,
                   decoration: deco('发射功率'),
-                  items: _txPowerOptions.entries
+                  items: txPowerOptions.entries
                       .map(
                         (e) => DropdownMenuItem(
                           value: e.key,

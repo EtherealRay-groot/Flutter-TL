@@ -157,10 +157,20 @@ class _LogisticsDialogState extends ConsumerState<LogisticsDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: c.skipLogisticsDialog, child: const Text('跳过')),
-        TextButton(
-          onPressed: c.dismissLogisticsDialog,
-          child: const Text('取消'),
+        // 与原 Compose 一致：跳过/取消放在同一行，避免三个按钮各占一行
+        // 把弹窗撑得过高。
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextButton(
+              onPressed: c.skipLogisticsDialog,
+              child: const Text('跳过'),
+            ),
+            TextButton(
+              onPressed: c.dismissLogisticsDialog,
+              child: const Text('取消'),
+            ),
+          ],
         ),
         FilledButton(
           onPressed: _company.text.trim().isEmpty
