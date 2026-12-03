@@ -1,0 +1,28 @@
+{
+  "project": "TL",
+  "platform": "ios",
+  "provider": "github",
+  "github": {
+    "owner": "EtherealRay-groot",
+    "repo": "Flutter-TL"
+  },
+  "ios": {
+    "path": "ios",
+    "scheme": "Runner",
+    "bundleId": "com.etherealray.tlapp",
+    "configuration": "Release"
+  },
+  "profiles": {
+    "store": {
+      "distribution": "store"
+    }
+  },
+  "flutter": {
+    "version": "3.47.9",
+    "watch": {
+      "dirs": ["lib"],
+      "patterns": [".dart"],
+      "ignore": [".g.dart", ".freezed.dart"]
+    }
+  }
+}

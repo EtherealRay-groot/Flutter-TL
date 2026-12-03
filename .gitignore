@@ -51,3 +51,7 @@ app.*.map.json
 /screenshot_*.png
 /export_samples/
 /android/build/
+
+# ios-builder 本地产物：下载的 IPA 与签名材料，绝不入库
+/dist/
+ios-signing*

@@ -1,5 +1,10 @@
 # iOS 构建与安装指南（Windows 环境）
 
+> **路线变更（2026-12-03）**：仓库为公开仓库，且已有付费 Apple Developer Program。
+> 主线已改为 **GitHub Actions + TestFlight**，操作见
+> `docs/ios-testflight-github-actions.md`。本文档转为**备选方案**：没有付费账号、
+> 或 Actions 不可用时，用 Codemagic 出未签名 IPA + Sideloadly 免费侧载。
+
 本指南对应设计文档 `docs/superpowers/specs/2026-11-04-ios-build-testflight-design.md`。
 
 ## 0. 前提

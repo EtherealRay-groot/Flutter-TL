@@ -1,0 +1,54 @@
+name: iOS unsigned build (compile check)
+
+# 目的：在接入签名/TestFlight 之前，先确认 iOS 侧真的能编译（首次 pod install、
+# 原生插件、Xcode 与 Flutter 版本匹配）。产物是未签名 IPA，只能用于验证构建，
+# 装不进手机；要装手机走 builder ios release 的 store/TestFlight 流程。
+#
+# 只手动触发：公开仓库 Actions 免费，但一次构建 15 分钟起，不需要每次 push 都跑。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    # 公开仓库的标准 runner 不计费；macOS 分钟只在私有仓库按 10 倍折算。
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Pub get
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build iOS (no codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          cd build/ios/iphoneos
+          rm -rf Payload TL-unsigned.ipa
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          zip -qry TL-unsigned.ipa Payload
+          ls -lh TL-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TL-unsigned-ipa
+          path: build/ios/iphoneos/TL-unsigned.ipa
+          if-no-files-found: error

@@ -114,3 +114,22 @@ Windows 本地 ──push──▶ GitHub
 - Android 端改动。
 - 正式 App 图标、截图、隐私政策等上架素材的制作。
 - iOS 真机 BLE 功能的代码修复（需根据真机结果另行排期）。
+
+## 修订记录
+
+### 2026-12-03：主线改为 GitHub Actions，分发改为 TestFlight
+
+- 仓库 `EtherealRay-groot/Flutter-TL` 目前是 **public**（2026-12-03 核对）。GitHub
+  的计费规则是：公开仓库的标准 runner（含 macOS）不计入分钟数；私有仓库的 macOS
+  按 10 倍折算（免费 2000 分钟 ≈ 200 macOS 分钟）。因此“不使用 GitHub Actions”
+  的理由（原文基于私有仓库假设）不再成立。
+- 已具备付费 Apple Developer Program，Phase 0 的免费侧载（Sideloadly + 7 天证书）
+  不再作为主线，改为直接 TestFlight 内部测试（免 Beta 审核，构建 90 天有效）。
+- 主线：GitHub Actions 构建 + `ios-builder` 通过 App Store Connect API 自动创建
+  证书/描述文件并上传 TestFlight，签名密钥以 Actions secrets 形式存放；Windows 上
+  `builder ios release --profile store` 一条命令完成。
+- `codemagic.yaml` 保留不动，作为备选方案（Actions 不可用或需要 Codemagic 内置
+  ASC 集成时使用）。注意不要执行 `builder init --provider codemagic`，它会覆盖该文件。
+- 操作手册：`docs/ios-testflight-github-actions.md`；`docs/ios-build-guide.md` 转为
+  备选方案。新增 `builder.json`（`ios.configuration=Release`、`store` profile、
+  Flutter 版本锁 3.47.9）。
