@@ -67,8 +67,10 @@ docs/superpowers/specs/  # 设计文档
    - FFC3 认证 → FFD0 `0x08` 流式读取 **19560/19560 条**
    - CSV 659 KB、19578 行；PDF 748 KB、530 页，中文/图表/统计正常
    - 导出内容已确认；`file_saver.saveFile` 会写私有目录，已改用 `saveToDownloads`
-10. ⏳ iOS 真机验证
-11. ⏳ Release 构建与签名
+10. ⏳ iOS 真机验证（云端编译已通过：2026-12-03 GitHub Actions 产出未签名
+    Release IPA 18.4 MB，包结构与 Info.plist 已核对）
+11. ⏳ Release 签名与 TestFlight（GitHub Actions + ios-builder 流水线已接入，
+    等待 App Store Connect API Key 与 App 记录）
 
 ### 真机验证中发现并已处理
 

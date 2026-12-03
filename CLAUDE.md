@@ -5,8 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Flutter rewrite of the Kotlin/Compose TL temperature-humidity logger app
-(`D:\AndroidStudioProjects\TL`). Android is the verified target; iOS builds and
-real-device validation are still pending. The UI, protocol behavior, and export
+(`D:\AndroidStudioProjects\TL`). Android is the verified target; the iOS build
+pipeline is verified on GitHub Actions (unsigned Release IPA builds clean), but
+iOS real-device validation and signing/TestFlight are still pending. The UI, protocol behavior, and export
 layout are meant to match the original Compose app 1:1 — this is a port, not a
 redesign.
 

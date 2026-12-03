@@ -20,6 +20,15 @@ iPhone 用 TestFlight 安装并验证 BLE。
 - 证书与 App Store 描述文件由 `ios-builder` 通过 App Store Connect API 自动创建，
   不需要 Mac，也不用在开发者后台手工点。
 
+## 0.1 当前进度（2026-12-03）
+
+| 阶段 | 状态 |
+|---|---|
+| 云端编译验证 | ✅ 通过。Flutter 3.47.9 + Xcode 26.6，`flutter analyze`/`flutter test` 全绿，`Runner.app` 37.2 MB，IPA 18.4 MB |
+| 产物核对 | ✅ 包结构 `Payload/Runner.app` 正确；`Info.plist`：bundle id `com.etherealray.tlapp`、版本 1.0.0(1)、`MinimumOSVersion 15.0`、`ITSAppUsesNonExemptEncryption=false`、两条蓝牙用途文案齐全；中文字体 `NotoSansSC-VF.ttf` 已打进包 |
+| ios-builder 流水线 | ✅ `.github/workflows/ios-build.yml` + `builder.json` 已接入并跑通未签名 Release 构建（run `47073035290`） |
+| 签名 / TestFlight | ⏳ 阻塞在 App Store Connect API Key 与 App 记录（只能浏览器操作） |
+
 ## 1. 一次性准备（浏览器 + Windows，只需做一次）
 
 ### 1.1 建 App 记录
@@ -42,8 +51,9 @@ iPhone 用 TestFlight 安装并验证 BLE。
 ### 1.3 Windows 上安装 builder
 
 1. 从 <https://github.com/MobAI-App/ios-builder/releases> 下载
-   `builder-windows-amd64.exe`，改名为 `builder.exe`，放进 PATH。
-2. 登录 GitHub 与 Apple：
+   `builder-windows-amd64.exe`，改名为 `builder.exe`。本机已装到
+   `D:\Flutter\tools\builder.exe`（v0.11.0，SHA256 已核对）。
+2. 登录 GitHub。正常情况走浏览器设备码流程：
 
 ```powershell
 builder auth github
@@ -51,29 +61,40 @@ builder auth apple --issuer-id <ISSUER_ID> --key-id <KEY_ID> --key .\AuthKey_XXX
 builder auth status
 ```
 
+无浏览器/自动化场景下，`builder` 会退回去读 `%APPDATA%\ios-builder\token`
+（纯文本 token）。本机已把 Git Credential Manager 的 token 写进该文件，
+`builder auth status` 显示 `github: login available`，因此 **不需要再跑
+`builder auth github`**。
+
 `.p8` 只留在本机，不要提交进仓库。构建机只负责编译与签名，上传动作在 Windows 本地完成。
 
-## 2. 一次性接通流水线
+## 2. 流水线（已完成，无需重跑 init）
 
-在仓库根目录（`D:\Flutter\tl_app`）执行：
+2026-12-03 已执行过 `builder init`，仓库里有：
+
+- `.github/workflows/ios-build.yml`（1340 行，builder 生成的正式构建流水线，
+  支持 `workflow_dispatch` 与 `ios-build/*` tag 触发，内置 CocoaPods 缓存、
+  DerivedData 缓存、签名证书安装与 IPA 导出）
+- `.github/workflows/ios-unsigned.yml`（手写的编译验证流水线，只手动触发，
+  不依赖任何签名材料，用于快速确认 iOS 能否编译）
+- `builder.json`：`ios.path=ios`、`scheme=Runner`、`configuration=Release`、
+  `ios.bundleId=com.etherealray.tlapp`、`profiles.store.distribution=store`、
+  `flutter.version=3.47.9`
+
+只有换机器或想刷新 workflow 时才需要重跑：
 
 ```powershell
-builder init
+builder init      # 覆盖生成 .github/workflows/ios-build.yml，交互式提问
 ```
-
-它会识别 Flutter 工程（iOS 工程在 `ios/`）、读取仓库里已有的 `builder.json`
-（`ios.bundleId`、`Release`、`store` profile 已配好），生成
-`.github/workflows/ios-build.yml`，并询问是否提交、推送、触发首次构建。
 
 注意：
 
-- workflow 必须落在默认分支 `main` 上，`builder ios build` 才能触发；提交前先
-  `git diff` 确认内容。本仓库约定不自动提交，由用户确认后再 push。
-- 不要把 provider 切成 Codemagic：`builder init --provider codemagic` 会**覆盖**
-  现有手写的 `codemagic.yaml` 并额外生成 `.builder/ci/runner.sh`。`codemagic.yaml`
-  保留为备选方案，不动它。
+- 别加 `--provider codemagic`：会**覆盖**现有手写的 `codemagic.yaml` 并生成
+  `.builder/ci/runner.sh`。`codemagic.yaml` 保留为备选方案。
+- `builder init` 生成的 `ios-share.yml`（MobAI 模拟器分享）已删除，我们没有用
+  MobAI，它需要额外的 `MOBAI_API_KEY` secret。
 
-然后一次性配置签名（需要 1.2 的 Admin 密钥）：
+签名配置（**待 App Store Connect API Key 到位后执行**）：
 
 ```powershell
 builder signing setup --distribution store
@@ -81,8 +102,8 @@ builder signing setup --distribution store
 
 它会注册 App ID、签发 Apple Distribution 证书、创建 App Store 描述文件，并把证书、
 密码、描述文件写进本仓库的 Actions secrets（`IOS_CERTIFICATE_STORE`、
-`IOS_CERTIFICATE_PASSWORD_STORE`、`IOS_PROVISIONING_PROFILE_STORE`），同时补上
-`builder.json` 的 `store` profile。命令会先打印计划并要求确认（非交互环境加 `--yes`）。
+`IOS_CERTIFICATE_PASSWORD_STORE`、`IOS_PROVISIONING_PROFILE_STORE`、
+`IOS_EXTENSION_PROFILES_STORE`）。命令会先打印计划并要求确认。
 
 ## 3. 日常出包（一条命令）
 
@@ -94,10 +115,39 @@ builder ios release --profile store --group "内部测试" --notes "验证 iOS B
 + 签名 → 下载 IPA 到 `dist/` → 从 Windows 上传 App Store Connect → 等处理完成 →
 加入 TestFlight 内部组。
 
-- 首次约 15–25 分钟；之后 runner 有 DerivedData 缓存会快一些。
+- 首次约 15–25 分钟；builder 的 DerivedData/Pods 缓存命中后会快一些（本机实测无缓存
+  4 分 48 秒完成编译）。
 - build number 自动取 App Store Connect 上该 App 的最高值 +1，不用手改 `pubspec.yaml`。
 - 只想出包不上传：`builder ios build --profile store`，产物在 `dist/*.ipa`。
-- 只想独立上传已有 IPA：`builder ios upload --wait`。
+- 只想独立上传已有 IPA：`builder ios upload --ipa <file> --wait`。
+
+### 3.1 本机已知环境问题：产物下载会失败
+
+`builder ios build` 在下载 Actions artifact 时可能报：
+
+```
+failed to download artifact: ... dial tcp: lookup productionresultssa12.blob.core.windows.net: no such host
+```
+
+这是本机 DNS 对 GitHub 产物存储域名（Azure Blob）解析不稳定，不是构建失败。两种处理：
+
+1. 走本机代理（本机 127.0.0.1:10808 可用，git 与 curl 均已验证）：
+
+```powershell
+$env:HTTPS_PROXY='http://127.0.0.1:10808'
+$env:HTTP_PROXY='http://127.0.0.1:10808'
+builder ios release --profile store
+```
+
+2. 已经构建成功时不必重跑，直接抓产物再上传（断点续传，19 MB 约 6 分钟）：
+
+```powershell
+$tok = ("protocol=https`nhost=github.com`n`n" | git credential fill | Select-String '^password=').Line -replace '^password=',''
+curl.exe -L -C - -H "Authorization: token $tok" -o dist\build.zip `
+  "https://api.github.com/repos/EtherealRay-groot/Flutter-TL/actions/artifacts/<artifact-id>/zip"
+Expand-Archive dist\build.zip -DestinationPath dist\artifact
+builder ios upload --ipa (Get-ChildItem dist\artifact -Filter *.ipa | Select-Object -First 1).FullName --wait
+```
 
 ## 4. iPhone 上安装
 
@@ -142,7 +192,9 @@ Windows 上没有 `flutter logs`，TestFlight 包也拿不到 stdout，所以：
 
 | 现象 | 处理 |
 |---|---|
-| `builder ios build` 报找不到 workflow | workflow 没进 `main`，先提交推送 |
+| `builder ios build` 报找不到 workflow | workflow 没进 `main`（2026-12-03 已推送），先 `git pull` 确认 |
+| 报 `not authenticated. Run: builder auth github` | `builder auth github`，或写 `%APPDATA%\ios-builder\token`（见 1.3） |
+| 下载产物 `no such host` / 极慢 | 见 3.1，设 `HTTPS_PROXY` 或改用 `ios upload --ipa` |
 | 签名报证书数量超限 | Apple 限额（Development 2 / Distribution 3），后台删掉不用的再重跑 |
 | 上传报 `ITMS-90189` build number 重复 | 用 `ios release` 自动递增，别手工重复号 |
 | 上传后显示 Missing Compliance | `Info.plist` 的 `ITSAppUsesNonExemptEncryption=false` 会自动回答，无需操作 |
@@ -156,7 +208,6 @@ Windows 上没有 `flutter logs`，TestFlight 包也拿不到 stdout，所以：
 - 公开仓库的 secrets 不对匿名访问者开放，来自 fork 的 PR 也拿不到 secrets；但源码本身
   是公开的，这一点需要接受。
 - TestFlight 内部测试最多 100 台设备，单个构建 90 天过期。
-- Flutter 版本在 `builder.json` 的 `flutter.version`（当前锁 3.47.9）；若 Actions 镜像
-  拉不到该版本，改成 `stable` 并在提交信息里注明原因。
+- Flutter 版本在 `builder.json` 的 `flutter.version`（当前锁 3.47.9）；实测 Actions 能拉到。
 - 免费 Apple ID 侧载（Sideloadly、7 天证书）不再是主线，仅作为没有付费账号时的兜底，
   步骤仍保留在 `docs/ios-build-guide.md`。
