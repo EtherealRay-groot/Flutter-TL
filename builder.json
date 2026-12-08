@@ -1,28 +1,40 @@
 {
   "project": "TL",
   "platform": "ios",
-  "provider": "github",
   "github": {
     "owner": "EtherealRay-groot",
     "repo": "Flutter-TL"
   },
+  "provider": "github",
+  "codemagic": {},
+  "bitrise": {},
   "ios": {
     "path": "ios",
     "scheme": "Runner",
     "bundleId": "com.kunlunlink.tlth",
     "configuration": "Release"
   },
-  "profiles": {
-    "store": {
-      "distribution": "store"
-    }
-  },
   "flutter": {
     "version": "3.47.9",
     "watch": {
-      "dirs": ["lib"],
-      "patterns": [".dart"],
-      "ignore": [".g.dart", ".freezed.dart"]
+      "dirs": [
+        "lib"
+      ],
+      "patterns": [
+        ".dart"
+      ],
+      "ignore": [
+        ".g.dart",
+        ".freezed.dart"
+      ]
+    }
+  },
+  "reactNative": {},
+  "kmp": {},
+  "mobai": {},
+  "profiles": {
+    "store": {
+      "distribution": "store"
     }
   }
 }

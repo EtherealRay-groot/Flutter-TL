@@ -55,3 +55,6 @@ app.*.map.json
 # ios-builder 本地产物：下载的 IPA 与签名材料，绝不入库
 /dist/
 ios-signing*
+*.p12
+*.mobileprovision
+Builder-*
