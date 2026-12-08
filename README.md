@@ -45,6 +45,23 @@ test/                # 单元测试
 docs/superpowers/specs/  # 设计文档
 ```
 
+## 应用图标
+
+图标源图是 `assets/icon/app_icon_source.jpg`（只做生成素材，不经 pubspec 打进包）。
+改图后重跑下面这条命令，不要手工缩图——四角必须由脚本补底色，否则启动器裁剪时会露白边：
+
+```bash
+python scripts/generate_app_icons.py
+```
+
+脚本输出：
+
+- Android 传统图标（API < 26）：`mipmap-*/ic_launcher.png`（圆角方块、四角透明）
+- Android 自适应图标（API 26+）：`mipmap-*/ic_launcher_foreground.png`
+  + `mipmap-anydpi-v26/ic_launcher.xml` + `values/ic_launcher_background.xml`
+- iOS：`ios/Runner/Assets.xcassets/AppIcon.appiconset/` 全部尺寸（无 alpha 通道）
+- 应用商店：`assets/icon/app_icon_512.png`
+
 ## 当前阶段
 
 1. ✅ Flutter 工程、目录、依赖、Android/iOS 权限配置
