@@ -159,6 +159,7 @@ builder ios submit --testflight --group "内部测试" --notes "改动说明"
 |---|---|---|
 | 2026-12-08 | 1 | 上传被 Apple 拒绝：`ITMS-90683` 缺 `NSPhotoLibraryUsageDescription`（处理阶段 FAILED） |
 | 2026-12-08 | 2 | ✅ VALID；已加入 TestFlight 内测组「内部测试」 |
+| 2026-12-08 | 3 | ✅ VALID；更换应用图标（提交 `3ad0bf6`，run `48033419413`，upload `f5afcfa9`），已加入「内部测试」 |
 
 `ITMS-90683` 的原因：`file_saver` 0.7.0 的 iOS `Gallery.swift` 引用了 `PHPhotoLibrary`
 （读写与只写两种权限）。运行时我们并没有调用它（iOS 导出走系统分享面板），但 Apple
@@ -186,8 +187,9 @@ SDK）。现在不影响，届时升级 Flutter/Xcode 即可。
 - [ ] 能导出 CSV 和 PDF，中文不乱码。
 - [ ] 能调起系统分享面板保存/发送文件。
 
-上传不需要先处理图标：已确认 `Icon-App-1024x1024@1x.png` 是 1024×1024 的
+上传不需要先处理图标：`Icon-App-1024x1024@1x.png` 是 1024×1024 的
 RGB PNG（无 alpha 通道），不会触发 `ITMS-90717` 的透明通道报错。
+图标源图与生成脚本见 `assets/icon/` 与 `scripts/generate_app_icons.py`。
 
 ## 6. iOS 上排查问题的现实办法
 
