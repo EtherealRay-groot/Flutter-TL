@@ -69,8 +69,8 @@ docs/superpowers/specs/  # 设计文档
    - 导出内容已确认；`file_saver.saveFile` 会写私有目录，已改用 `saveToDownloads`
 10. ⏳ iOS 真机验证（云端编译已通过：2026-12-03 GitHub Actions 产出未签名
     Release IPA 18.4 MB，包结构与 Info.plist 已核对）
-11. ⏳ Release 签名与 TestFlight（GitHub Actions + ios-builder 流水线已接入，
-    等待 App Store Connect API Key 与 App 记录）
+11. ✅ iOS 签名与 TestFlight（2026-12-08：build 2 上传后 VALID，已加入 TestFlight
+    内测组「内部测试」；真机安装与 BLE 验证待进行）
 
 ### 真机验证中发现并已处理
 

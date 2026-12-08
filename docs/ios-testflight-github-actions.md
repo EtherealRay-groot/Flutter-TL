@@ -28,7 +28,7 @@ iPhone 用 TestFlight 安装并验证 BLE。
 | 产物核对 | ✅ 包结构 `Payload/Runner.app` 正确；`Info.plist` 版本 1.0.0(1)、`MinimumOSVersion 15.0`、`ITSAppUsesNonExemptEncryption=false`、两条蓝牙用途文案齐全；中文字体 `NotoSansSC-VF.ttf` 已打进包（该次构建的 bundle id 是 `com.etherealray.tlapp`，2026-12-08 已统一为 `com.kunlunlink.tlth`） |
 | 套装 ID 统一 | ✅ App Store Connect 的 App 记录用 `com.kunlunlink.tlth`（App 记录的套装 ID 不可改），工程 pbxproj 与 `builder.json` 已对齐 |
 | ios-builder 流水线 | ✅ `.github/workflows/ios-build.yml` + `builder.json` 已接入并跑通未签名 Release 构建（run `47073035290`） |
-| 签名 / TestFlight | ⏳ 阻塞在 App Store Connect API Key 与 App 记录（只能浏览器操作） |
+| 签名 / TestFlight | ✅ 2026-12-08：Apple Distribution 证书 + App Store 描述文件已签发；build 2 上传后 **VALID**，已加入 TestFlight 内测组「内部测试」，测试员 `1055450648@qq.com` 已邀请 |
 
 ## 1. 一次性准备（浏览器 + Windows，只需做一次）
 
@@ -140,15 +140,30 @@ $env:HTTP_PROXY='http://127.0.0.1:10808'
 builder ios release --profile store
 ```
 
-2. 已经构建成功时不必重跑，直接抓产物再上传（断点续传，19 MB 约 6 分钟）：
+2. 已经构建成功时不必重跑，用仓库里的脚本取包（API + curl 断点续传、自动重试）：
 
 ```powershell
-$tok = ("protocol=https`nhost=github.com`n`n" | git credential fill | Select-String '^password=').Line -replace '^password=',''
-curl.exe -L -C - -H "Authorization: token $tok" -o dist\build.zip `
-  "https://api.github.com/repos/EtherealRay-groot/Flutter-TL/actions/artifacts/<artifact-id>/zip"
-Expand-Archive dist\build.zip -DestinationPath dist\artifact
-builder ios upload --ipa (Get-ChildItem dist\artifact -Filter *.ipa | Select-Object -First 1).FullName --wait
+.\scripts\get-ipa.ps1 -RunId <run-id>
+builder ios upload --ipa dist\TL-<run-id>.ipa --wait
+builder ios submit --testflight --group "内部测试" --notes "改动说明"
 ```
+
+脚本是 UTF-8 BOM 编码（PowerShell 5.1 解析中文注释所需），改动时不要丢掉 BOM。
+
+### 3.2 发布记录
+
+| 日期 | build | 结果 |
+|---|---|---|
+| 2026-12-08 | 1 | 上传被 Apple 拒绝：`ITMS-90683` 缺 `NSPhotoLibraryUsageDescription`（处理阶段 FAILED） |
+| 2026-12-08 | 2 | ✅ VALID；已加入 TestFlight 内测组「内部测试」 |
+
+`ITMS-90683` 的原因：`file_saver` 0.7.0 的 iOS `Gallery.swift` 引用了 `PHPhotoLibrary`
+（读写与只写两种权限）。运行时我们并没有调用它（iOS 导出走系统分享面板），但 Apple
+的静态检查仍要求 Info.plist 提供用途文案，因此补了
+`NSPhotoLibraryUsageDescription` 与 `NSPhotoLibraryAddUsageDescription` 两条。
+
+上传时还会看到一条 `90725` 警告（当前用 iOS 26.5 SDK 构建，2027-04 起要求 iOS 27
+SDK）。现在不影响，届时升级 Flutter/Xcode 即可。
 
 ## 4. iPhone 上安装
 
@@ -197,6 +212,7 @@ Windows 上没有 `flutter logs`，TestFlight 包也拿不到 stdout，所以：
 | 报 `not authenticated. Run: builder auth github` | `builder auth github`，或写 `%APPDATA%\ios-builder\token`（见 1.3） |
 | 下载产物 `no such host` / 极慢 | 见 3.1，设 `HTTPS_PROXY` 或改用 `ios upload --ipa` |
 | 签名报证书数量超限 | Apple 限额（Development 2 / Distribution 3），后台删掉不用的再重跑 |
+| 上传报 `ITMS-90683` 缺用途文案 | 补 `NSPhotoLibraryUsageDescription` / `NSPhotoLibraryAddUsageDescription`（`file_saver` 引用相册 API），见 3.2 |
 | 上传报 `ITMS-90189` build number 重复 | 用 `ios release` 自动递增，别手工重复号 |
 | 上传后显示 Missing Compliance | `Info.plist` 的 `ITSAppUsesNonExemptEncryption=false` 会自动回答，无需操作 |
 | TestFlight 看不到构建 | 等 10–30 分钟处理；看 App Store Connect 的构建状态与邮件 |
