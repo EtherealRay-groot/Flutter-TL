@@ -72,7 +72,7 @@
 
 1. 打开 <https://appstoreconnect.apple.com> → **我的 App** → **+** → **新建 App**。
 2. 平台选 iOS，名称填 `TL`，主语言选简体中文。
-3. Bundle ID 选择 `com.etherealray.tlapp`（若列表中没有，先在 **证书、标识符和描述文件** 中注册 App ID）。
+3. Bundle ID 选择 `com.kunlunlink.tlth`（若列表中没有，先在 **证书、标识符和描述文件** 中注册 App ID）。
 4. SKU 可填 `tlapp-ios-001`。
 
 ### 5.3 创建 App Store Connect API Key
@@ -104,7 +104,7 @@
       cocoapods: default
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.etherealray.tlapp
+        bundle_identifier: com.kunlunlink.tlth
     scripts:
       - name: Flutter pub get
         script: flutter pub get

@@ -133,3 +133,12 @@ Windows 本地 ──push──▶ GitHub
 - 操作手册：`docs/ios-testflight-github-actions.md`；`docs/ios-build-guide.md` 转为
   备选方案。新增 `builder.json`（`ios.configuration=Release`、`store` profile、
   Flutter 版本锁 3.47.9）。
+
+### 2026-12-08：套装 ID 定为 com.kunlunlink.tlth
+
+- App Store Connect 已建的 App 记录（名称「TL温湿度记录仪」，SKU `tlapp-ios-001`）
+  使用的套装 ID 是 `com.kunlunlink.tlth`；App 记录的套装 ID 创建后不可修改，因此
+  工程侧统一到该 ID：`ios/Runner.xcodeproj/project.pbxproj`（Runner 与 RunnerTests
+  的 Debug/Release/Profile 三套配置）与 `builder.json` 的 `ios.bundleId` 均已改为
+  `com.kunlunlink.tlth`。
+- 本文档前文出现的 `com.etherealray.tlapp` 属历史方案，以本修订为准。

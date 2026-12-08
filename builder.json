@@ -9,7 +9,7 @@
   "ios": {
     "path": "ios",
     "scheme": "Runner",
-    "bundleId": "com.etherealray.tlapp",
+    "bundleId": "com.kunlunlink.tlth",
     "configuration": "Release"
   },
   "profiles": {

@@ -25,7 +25,8 @@ iPhone 用 TestFlight 安装并验证 BLE。
 | 阶段 | 状态 |
 |---|---|
 | 云端编译验证 | ✅ 通过。Flutter 3.47.9 + Xcode 26.6，`flutter analyze`/`flutter test` 全绿，`Runner.app` 37.2 MB，IPA 18.4 MB |
-| 产物核对 | ✅ 包结构 `Payload/Runner.app` 正确；`Info.plist`：bundle id `com.etherealray.tlapp`、版本 1.0.0(1)、`MinimumOSVersion 15.0`、`ITSAppUsesNonExemptEncryption=false`、两条蓝牙用途文案齐全；中文字体 `NotoSansSC-VF.ttf` 已打进包 |
+| 产物核对 | ✅ 包结构 `Payload/Runner.app` 正确；`Info.plist` 版本 1.0.0(1)、`MinimumOSVersion 15.0`、`ITSAppUsesNonExemptEncryption=false`、两条蓝牙用途文案齐全；中文字体 `NotoSansSC-VF.ttf` 已打进包（该次构建的 bundle id 是 `com.etherealray.tlapp`，2026-12-08 已统一为 `com.kunlunlink.tlth`） |
+| 套装 ID 统一 | ✅ App Store Connect 的 App 记录用 `com.kunlunlink.tlth`（App 记录的套装 ID 不可改），工程 pbxproj 与 `builder.json` 已对齐 |
 | ios-builder 流水线 | ✅ `.github/workflows/ios-build.yml` + `builder.json` 已接入并跑通未签名 Release 构建（run `47073035290`） |
 | 签名 / TestFlight | ⏳ 阻塞在 App Store Connect API Key 与 App 记录（只能浏览器操作） |
 
@@ -34,7 +35,7 @@ iPhone 用 TestFlight 安装并验证 BLE。
 ### 1.1 建 App 记录
 
 1. <https://appstoreconnect.apple.com> → 我的 App → **+** → 新建 App。
-2. 平台 iOS；主语言简体中文；Bundle ID 选 `com.etherealray.tlapp`
+2. 平台 iOS；主语言简体中文；Bundle ID 选 `com.kunlunlink.tlth`
    （列表里没有就先在「证书、标识符和描述文件 → Identifiers」注册）；
    SKU 可填 `tlapp-ios-001`。
 3. App 名称在 App Store 全局唯一，`TL` 可能已被占用；被占用时先用
@@ -78,7 +79,7 @@ builder auth status
 - `.github/workflows/ios-unsigned.yml`（手写的编译验证流水线，只手动触发，
   不依赖任何签名材料，用于快速确认 iOS 能否编译）
 - `builder.json`：`ios.path=ios`、`scheme=Runner`、`configuration=Release`、
-  `ios.bundleId=com.etherealray.tlapp`、`profiles.store.distribution=store`、
+  `ios.bundleId=com.kunlunlink.tlth`、`profiles.store.distribution=store`、
   `flutter.version=3.47.9`
 
 只有换机器或想刷新 workflow 时才需要重跑：
