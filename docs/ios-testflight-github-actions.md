@@ -6,6 +6,9 @@
 - 已有 **付费 Apple Developer Program**（因此不再走免费 Apple ID 的 7 天侧载）。
 - 开发机只有 Windows，手上没有 Mac。
 
+> 本机完整流程手册（含账号/Key ID、故障实录、分步发布命令）放在**仓库外**：
+> `D:\Flutter\ios-windows-testflight-runbook.md`。
+
 目标：改完 Dart 代码后，在 Windows 上一条命令出 Release 包，直接进 TestFlight，
 iPhone 用 TestFlight 安装并验证 BLE。
 
