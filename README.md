@@ -88,6 +88,9 @@ python scripts/generate_app_icons.py
     Release IPA 18.4 MB，包结构与 Info.plist 已核对）
 11. ✅ iOS 签名与 TestFlight（2026-12-08：build 2 上传后 VALID，已加入 TestFlight
     内测组「内部测试」；真机安装与 BLE 验证待进行）
+12. ✅ 扫描筛选与二维码扫描（2026-12-09）：MAC / Major / Minor / RSSI 四条件；
+    MAC 从广播 Service Data（AD 0x16）字节 6-11 解析；AppBar 扫码填入 MAC 筛选。
+    单测覆盖解析与过滤规则，Android debug APK 构建通过，相机与真机筛选待验证。
 
 ### 真机验证中发现并已处理
 
@@ -96,8 +99,9 @@ python scripts/generate_app_icons.py
 - Android 上**边扫描边连接**容易卡在 connecting；连接前先 `stopScan`。
 - `universal_ble` 的 `ManufacturerData.companyId` 对 TL 传感器段是 `0x4B4C`
   （广播字节 `4C 4B` 的小端解析），iBeacon 段是 `0x004C`；解析器已按字节还原。
-- iOS 拿不到 MAC/Scan Response 名称，设备标识必须用不透明 `deviceId`；
-  代码已按此抽象，待 iOS 真机验证。
+- 设备 MAC 从广播 Service Data（AD 0x16，UUID `4C4B`）字节 6-11 解析（显示序），
+  用于展示与筛选；`deviceId` 仍是连接用的不透明标识（Android 是 MAC，iOS 是
+  CBPeripheral UUID）。iOS 上能否拿到该 Service Data 待真机验证。
 
 ## 协议文档
 
