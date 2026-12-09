@@ -160,6 +160,7 @@ builder ios submit --testflight --group "内部测试" --notes "改动说明"
 | 2026-12-08 | 1 | 上传被 Apple 拒绝：`ITMS-90683` 缺 `NSPhotoLibraryUsageDescription`（处理阶段 FAILED） |
 | 2026-12-08 | 2 | ✅ VALID；已加入 TestFlight 内测组「内部测试」 |
 | 2026-12-08 | 3 | ✅ VALID；更换应用图标（提交 `3ad0bf6`，run `48033419413`，upload `f5afcfa9`），已加入「内部测试」 |
+| 2026-12-09 | 4 | ✅ VALID；扫描筛选 + 二维码扫描（提交 `c23e5ed`，run `48210989386`，upload `c9adbbfa`），已加入「内部测试」 |
 
 `ITMS-90683` 的原因：`file_saver` 0.7.0 的 iOS `Gallery.swift` 引用了 `PHPhotoLibrary`
 （读写与只写两种权限）。运行时我们并没有调用它（iOS 导出走系统分享面板），但 Apple
