@@ -22,8 +22,8 @@ class ScannerScreen extends ConsumerStatefulWidget {
 class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  /// 筛选面板是否展开。扫码回填后自动展开，方便看到被填入的 MAC。
-  bool _showFilter = false;
+  /// 筛选面板是否展开。默认展开，保证一进页面/一开始扫描就能看到筛选条件。
+  bool _showFilter = true;
 
   @override
   void initState() {
@@ -168,19 +168,6 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       );
     }
 
-    if (state.isScanning && state.devices.isEmpty) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Scanning for BLE devices...'),
-          ],
-        ),
-      );
-    }
-
     final connected = <DeviceState>[];
     final scanned = <DeviceState>[];
     for (final id in state.deviceOrder) {
@@ -198,6 +185,10 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
       (d.connected ? connected : scanned).add(d);
     }
     final visibleCount = connected.length + scanned.length;
+
+    // 扫描中且一台都没扫到时，只在列表区域显示转圈，**不能替换整个 body**：
+    // 筛选面板必须一直在，否则刚点扫描就看不到筛选框了。
+    final scanningEmpty = state.isScanning && state.devices.isEmpty;
 
     return Column(
       children: [
@@ -218,33 +209,44 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
           ),
         ),
         Expanded(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              for (final d in [...connected, ...scanned])
-                DeviceCard(
-                  key: ValueKey(d.deviceId),
-                  device: d,
-                  expanded: state.selectedDeviceId == d.deviceId,
-                  onTap: () => c.onDeviceSelected(d.deviceId),
-                  onConnect: () => c.connect(d.deviceId),
-                  onDisconnect: () => c.disconnect(d.deviceId),
-                  onEditParams: () => c.showParamEditor(d.deviceId),
-                  onRecord: () => c.showRecordDialog(d.deviceId),
-                ),
-              if (visibleCount == 0)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  child: Center(
-                    child: Text(
-                      state.filter.isActive
-                          ? '没有匹配的设备，试试放宽筛选条件'
-                          : 'No devices found. Tap scan.',
-                    ),
+          child: scanningEmpty
+              ? const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(),
+                      SizedBox(height: 16),
+                      Text('Scanning for BLE devices...'),
+                    ],
                   ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    for (final d in [...connected, ...scanned])
+                      DeviceCard(
+                        key: ValueKey(d.deviceId),
+                        device: d,
+                        expanded: state.selectedDeviceId == d.deviceId,
+                        onTap: () => c.onDeviceSelected(d.deviceId),
+                        onConnect: () => c.connect(d.deviceId),
+                        onDisconnect: () => c.disconnect(d.deviceId),
+                        onEditParams: () => c.showParamEditor(d.deviceId),
+                        onRecord: () => c.showRecordDialog(d.deviceId),
+                      ),
+                    if (visibleCount == 0)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: Text(
+                            state.filter.isActive
+                                ? '没有匹配的设备，试试放宽筛选条件'
+                                : 'No devices found. Tap scan.',
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
-          ),
         ),
       ],
     );
