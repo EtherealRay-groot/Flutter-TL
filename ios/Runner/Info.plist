@@ -16,6 +16,8 @@
 	<string>用于在导出报表图片时读取相册文件。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>用于将导出的报表图片保存到相册。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>需要摄像头权限来扫描二维码中的设备 MAC 地址。</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleExecutable</key>

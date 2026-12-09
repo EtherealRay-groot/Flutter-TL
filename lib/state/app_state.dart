@@ -2,6 +2,7 @@ import '../core/protocol/ibeacon_codec.dart';
 import '../core/protocol/logistics_info.dart';
 import '../core/protocol/record_entry.dart';
 import '../core/protocol/sensor_data.dart';
+import '../core/scan/scan_filter.dart';
 
 /// 温度单位（UI / 导出 / 报警判定用；图表层另有 TemperatureDisplay）。
 enum TemperatureUnit {
@@ -17,6 +18,7 @@ enum TemperatureUnit {
 class DeviceState {
   const DeviceState({
     required this.deviceId,
+    this.mac,
     this.name,
     this.rssi = 0,
     this.timestamp = 0,
@@ -41,6 +43,11 @@ class DeviceState {
   });
 
   final String deviceId;
+
+  /// 广播 Service Data（AD 0x16, UUID 4C4B）里解析出的 MAC，形如
+  /// `F1:11:42:8B:EE:B2`。v2.0 段没有该字段时为 null，UI 回退到 [deviceId]。
+  final String? mac;
+
   final String? name;
   final int rssi;
   final int timestamp;
@@ -74,7 +81,11 @@ class DeviceState {
   String get displayName =>
       cachedName ?? name ?? (deviceId.isNotEmpty ? deviceId : 'Unknown');
 
+  /// 列表展示用的地址：优先广播解析出的 MAC，拿不到再退回平台 deviceId。
+  String get displayAddress => mac ?? deviceId;
+
   DeviceState copyWith({
+    String? mac,
     String? name,
     int? rssi,
     int? timestamp,
@@ -100,6 +111,7 @@ class DeviceState {
   }) =>
       DeviceState(
         deviceId: deviceId,
+        mac: mac ?? this.mac,
         name: name ?? this.name,
         rssi: rssi ?? this.rssi,
         timestamp: timestamp ?? this.timestamp,
@@ -133,6 +145,7 @@ class AppState {
     this.errorMessage,
     this.devices = const {},
     this.deviceOrder = const [],
+    this.filter = const ScanFilter(),
     this.selectedDeviceId,
     this.activeDeviceId,
     this.showPasswordDialog = false,
@@ -142,6 +155,7 @@ class AppState {
     this.showParamDialog = false,
     this.showRecordDialog = false,
     this.showTimeRangePicker = false,
+    this.showQrScanner = false,
     this.temperatureUnit = TemperatureUnit.celsius,
     this.alarmThresholdLow = '',
     this.alarmThresholdHigh = '',
@@ -182,6 +196,9 @@ class AppState {
   /// 按 RSSI 排序后的 deviceId 列表。
   final List<String> deviceOrder;
 
+  /// 扫描列表的筛选条件（MAC / Major / Minor / RSSI）。
+  final ScanFilter filter;
+
   /// 列表里展开详情的设备。
   final String? selectedDeviceId;
 
@@ -195,6 +212,9 @@ class AppState {
   final bool showParamDialog;
   final bool showRecordDialog;
   final bool showTimeRangePicker;
+
+  /// 全屏二维码扫码页是否打开。
+  final bool showQrScanner;
 
   final TemperatureUnit temperatureUnit;
   final String alarmThresholdLow;
@@ -239,6 +259,7 @@ class AppState {
     bool clearError = false,
     Map<String, DeviceState>? devices,
     List<String>? deviceOrder,
+    ScanFilter? filter,
     String? selectedDeviceId,
     bool clearSelected = false,
     String? activeDeviceId,
@@ -251,6 +272,7 @@ class AppState {
     bool? showParamDialog,
     bool? showRecordDialog,
     bool? showTimeRangePicker,
+    bool? showQrScanner,
     TemperatureUnit? temperatureUnit,
     String? alarmThresholdLow,
     String? alarmThresholdHigh,
@@ -292,6 +314,7 @@ class AppState {
         errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
         devices: devices ?? this.devices,
         deviceOrder: deviceOrder ?? this.deviceOrder,
+        filter: filter ?? this.filter,
         selectedDeviceId: clearSelected
             ? null
             : (selectedDeviceId ?? this.selectedDeviceId),
@@ -308,6 +331,7 @@ class AppState {
         showRecordDialog: showRecordDialog ?? this.showRecordDialog,
         showTimeRangePicker:
             showTimeRangePicker ?? this.showTimeRangePicker,
+        showQrScanner: showQrScanner ?? this.showQrScanner,
         temperatureUnit: temperatureUnit ?? this.temperatureUnit,
         alarmThresholdLow: alarmThresholdLow ?? this.alarmThresholdLow,
         alarmThresholdHigh: alarmThresholdHigh ?? this.alarmThresholdHigh,

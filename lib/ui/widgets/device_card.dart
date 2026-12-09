@@ -56,7 +56,7 @@ class DeviceCard extends StatelessWidget {
                 ],
               ),
               Text(
-                device.deviceId,
+                device.displayAddress,
                 style: theme.textTheme.bodySmall
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
               ),

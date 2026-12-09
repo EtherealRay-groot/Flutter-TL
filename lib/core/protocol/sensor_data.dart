@@ -233,6 +233,28 @@ class SensorDataParser {
 
   static int intervalCodeToMs(int code) => SensorData.intervalCodeToMs(code);
 
+  /// 从 AD 0x16（Service UUID 0x4C4B）的 `value[6..11]` 解析设备 MAC。
+  ///
+  /// 协议里该字段是显示序（`F1 11 42 8B EE B2` → `F1:11:42:8B:EE:B2`）。
+  /// v2.0 的 0xFF 制造商数据段没有 MAC 字段，因此只有 0x16 段能解析；
+  /// 没有该段或长度不足时返回 null，由 UI 回退到平台给的 deviceId。
+  static String? parseMacAddress(Uint8List? bytes) {
+    for (final struct in parseAdStructures(bytes)) {
+      if (struct.type != 0x16) continue;
+      final d = struct.value;
+      if (d.length < 12) continue;
+      if (_u8(d[0]) != 0x4C || _u8(d[1]) != 0x4B) continue;
+
+      final sb = StringBuffer();
+      for (var i = 6; i < 12; i++) {
+        if (i > 6) sb.write(':');
+        sb.write(_u8(d[i]).toRadixString(16).padLeft(2, '0').toUpperCase());
+      }
+      return sb.toString();
+    }
+    return null;
+  }
+
   /// 解析 Manufacturer Specific Data 中的传感器数据。
   ///
   /// v2.0 格式（value 部分，不含 length/type 字节）：

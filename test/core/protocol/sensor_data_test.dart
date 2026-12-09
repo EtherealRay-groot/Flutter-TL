@@ -198,4 +198,47 @@ void main() {
     expect(SensorData.intervalCodeToMs(0x10), 10000);
     expect(SensorData.intervalCodeToMs(0x11), 1700); // fallback code*100
   });
+
+  group('parseMacAddress', () {
+    test('decodes MAC from the protocol doc scan response example', () {
+      final scanRecord = Uint8List.fromList([
+        0x12, 0x16,
+        0x4C, 0x4B,
+        0x0B, 0xDF, // 3039 mV
+        0x06, // 600 ms
+        0x04, // +4 dBm
+        0xF1, 0x11, 0x42, 0x8B, 0xEE, 0xB2, // MAC
+        0x00, 0x00, 0x19, 0x00, 0x32,
+        0x09, 0x09, 0x54, 0x4C, 0x38, 0x42, 0x45, 0x45, 0x42, 0x32,
+      ]);
+
+      expect(
+        SensorDataParser.parseMacAddress(scanRecord),
+        'F1:11:42:8B:EE:B2',
+      );
+    });
+
+    test('returns null for v2.0 manufacturer data (no MAC field)', () {
+      final scanRecord = Uint8List.fromList([
+        0x02, 0x01, 0x06,
+        0x0E, 0xFF, 0x4C, 0x4B,
+        0x01, 0x00, 0x00, 0x78,
+        0x00, 0x00, 0xFD, 0xF3, 0x32, 0x0B, 0xB8,
+      ]);
+
+      expect(SensorDataParser.parseMacAddress(scanRecord), isNull);
+      expect(SensorDataParser.parseMacAddress(null), isNull);
+      expect(SensorDataParser.parseMacAddress(Uint8List(0)), isNull);
+    });
+
+    test('ignores a truncated service data section without throwing', () {
+      final scanRecord = Uint8List.fromList([
+        0x12, 0x16,
+        0x4C, 0x4B,
+        0xF1, 0x11, 0x42, 0x8B, // 只给到 4 个 MAC 字节
+      ]);
+
+      expect(SensorDataParser.parseMacAddress(scanRecord), isNull);
+    });
+  });
 }

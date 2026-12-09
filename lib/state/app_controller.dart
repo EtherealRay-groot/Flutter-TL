@@ -198,6 +198,7 @@ class AppController extends Notifier<AppState> {
     final sensor = SensorDataParser.parseSensorData(result.rawScanRecord);
     final ibeacon = IBeaconCodec.parseConfig(result.rawScanRecord);
     final hasTl = SensorDataParser.hasTLDeviceData(result.rawScanRecord);
+    final mac = SensorDataParser.parseMacAddress(result.rawScanRecord);
     final name = result.name ??
         SensorDataParser.parseDeviceNameFromScanRecord(result.rawScanRecord);
 
@@ -207,10 +208,25 @@ class AppController extends Notifier<AppState> {
     if (name != null && !name.startsWith('TL')) return;
 
     final prev = state.devices[result.deviceId];
+    final pinned = (prev?.connected ?? false) || (prev?.connecting ?? false);
+
+    // RSSI 门槛在入列时生效：低于阈值的不进列表，否则等滑杆一收紧就会残留
+    // 一堆再也收不到广播的旧设备。已连接/连接中的设备始终保留。
+    if (!pinned && !state.filter.rssiPasses(result.rssi)) {
+      if (prev != null) {
+        final devices = Map<String, DeviceState>.from(state.devices)
+          ..remove(result.deviceId);
+        state = state.copyWith(devices: devices);
+        _sortDevices();
+      }
+      return;
+    }
+
     final now = DateTime.now().millisecondsSinceEpoch;
     final devices = Map<String, DeviceState>.from(state.devices);
     devices[result.deviceId] = (prev ?? DeviceState(deviceId: result.deviceId))
         .copyWith(
+      mac: mac ?? prev?.mac,
       name: name ?? prev?.name,
       rssi: result.rssi,
       timestamp: now,
@@ -221,6 +237,55 @@ class AppController extends Notifier<AppState> {
     state = state.copyWith(devices: devices);
     _sortDevices();
   }
+
+  /// 按当前 RSSI 阈值重新剪一遍列表（滑杆调整后调用）。已连接设备保留。
+  void _pruneBelowRssi() {
+    final threshold = state.filter.rssiThreshold;
+    final devices = Map<String, DeviceState>.from(state.devices);
+    final removed = <String>[];
+    devices.forEach((id, d) {
+      if (d.connected || d.connecting) return;
+      if (d.rssi < threshold) removed.add(id);
+    });
+    if (removed.isEmpty) return;
+
+    for (final id in removed) {
+      devices.remove(id);
+    }
+    final selected = state.selectedDeviceId;
+    state = state.copyWith(
+      devices: devices,
+      clearSelected: selected != null && !devices.containsKey(selected),
+    );
+    _sortDevices();
+  }
+
+  // ------------------------------------------------------------ 筛选 / 扫码
+
+  void setFilterMac(String value) =>
+      state = state.copyWith(filter: state.filter.copyWith(mac: value));
+
+  void setFilterMajor(String value) =>
+      state = state.copyWith(filter: state.filter.copyWith(major: value));
+
+  void setFilterMinor(String value) =>
+      state = state.copyWith(filter: state.filter.copyWith(minor: value));
+
+  /// RSSI 滑杆：写回阈值后立刻重剪列表，不等下一包广播。
+  void setRssiFilter(int value) {
+    state = state.copyWith(filter: state.filter.copyWith(rssi: value));
+    _pruneBelowRssi();
+  }
+
+  void openQrScanner() => state = state.copyWith(showQrScanner: true);
+
+  void closeQrScanner() => state = state.copyWith(showQrScanner: false);
+
+  /// 扫码得到完整 MAC：回填 MAC 筛选并关闭扫码页，列表随即收缩到该设备。
+  void onQrScanned(String mac) => state = state.copyWith(
+        filter: state.filter.copyWith(mac: mac),
+        showQrScanner: false,
+      );
 
   Future<void> stopScan() async {
     _scanTimer?.cancel();

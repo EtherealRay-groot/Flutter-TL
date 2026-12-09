@@ -8,7 +8,9 @@ import 'dialogs/param_dialog.dart';
 import 'dialogs/password_dialog.dart';
 import 'dialogs/record_dialog.dart';
 import 'dialogs/start_confirm_dialog.dart';
+import 'qr_scanner_screen.dart';
 import 'widgets/device_card.dart';
+import 'widgets/filter_panel.dart';
 
 class ScannerScreen extends ConsumerStatefulWidget {
   const ScannerScreen({super.key});
@@ -19,6 +21,9 @@ class ScannerScreen extends ConsumerStatefulWidget {
 
 class _ScannerScreenState extends ConsumerState<ScannerScreen> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// 筛选面板是否展开。扫码回填后自动展开，方便看到被填入的 MAC。
+  bool _showFilter = false;
 
   @override
   void initState() {
@@ -33,61 +38,83 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     final state = ref.watch(appControllerProvider);
     final c = ref.read(appControllerProvider.notifier);
 
-    return Stack(
-      children: [
-        Scaffold(
-          key: _scaffoldKey,
-          drawer: _SettingsDrawer(
-            onSaved: () => _scaffoldKey.currentState?.closeDrawer(),
-          ),
-          appBar: AppBar(
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Theme.of(context).colorScheme.onPrimary,
-            title: const Text(
-              'Temperature logger v1.0',
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(fontSize: 19),
+    // 扫码页关闭时展开筛选面板：无论扫到 MAC 还是手动取消，下一步都是看筛选。
+    ref.listen(appControllerProvider.select((s) => s.showQrScanner),
+        (previous, next) {
+      if (previous == true && next == false && mounted) {
+        setState(() => _showFilter = true);
+      }
+    });
+
+    return PopScope(
+      // 扫码页盖在最上层时，返回键先关扫码页而不是退出 App。
+      canPop: !state.showQrScanner,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && state.showQrScanner) c.closeQrScanner();
+      },
+      child: Stack(
+        children: [
+          Scaffold(
+            key: _scaffoldKey,
+            drawer: _SettingsDrawer(
+              onSaved: () => _scaffoldKey.currentState?.closeDrawer(),
             ),
-            leading: IconButton(
-              icon: const Icon(Icons.menu),
-              onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-            ),
-            actions: [
-              if (state.isScanning)
+            appBar: AppBar(
+              backgroundColor: Theme.of(context).colorScheme.primary,
+              foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              title: const Text(
+                'Temperature logger v1.0',
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(fontSize: 19),
+              ),
+              leading: IconButton(
+                icon: const Icon(Icons.menu),
+                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              ),
+              actions: [
                 IconButton(
-                  icon: const Icon(Icons.stop),
-                  onPressed: c.stopScan,
-                )
-              else
-                IconButton(
-                  icon: const Icon(Icons.refresh),
-                  onPressed: () {
-                    if (state.permissionGranted) {
-                      c.startScan();
-                    } else {
-                      c.initialize();
-                    }
-                  },
+                  icon: const Icon(Icons.qr_code_scanner),
+                  tooltip: '扫描二维码',
+                  onPressed: c.openQrScanner,
                 ),
-            ],
+                if (state.isScanning)
+                  IconButton(
+                    icon: const Icon(Icons.stop),
+                    onPressed: c.stopScan,
+                  )
+                else
+                  IconButton(
+                    icon: const Icon(Icons.refresh),
+                    onPressed: () {
+                      if (state.permissionGranted) {
+                        c.startScan();
+                      } else {
+                        c.initialize();
+                      }
+                    },
+                  ),
+              ],
+            ),
+            body: _body(context, state, c),
           ),
-          body: _body(context, state, c),
-        ),
-        // Stack 中后声明的在上层。记录页里二次弹出的确认/物流/密码弹窗
-        // 必须排在 RecordDialog 之后，否则会被记录弹窗盖住，表现为点击无反应。
-        if (state.showParamDialog)
-          _overlay(c.dismissParamDialog, const ParamDialog()),
-        if (state.showRecordDialog)
-          _overlay(c.dismissRecordDialog, const RecordDialog()),
-        if (state.showStartConfirmDialog)
-          _overlay(c.dismissStartConfirmDialog, const StartConfirmDialog()),
-        if (state.showLogisticsDialog)
-          _overlay(c.dismissLogisticsDialog, const LogisticsDialog()),
-        // 清除记录前会要求密码；此时记录弹窗仍开着，密码框必须在最上层。
-        if (state.showPasswordDialog)
-          _overlay(c.dismissPasswordDialog, const PasswordDialog()),
-      ],
+          // Stack 中后声明的在上层。记录页里二次弹出的确认/物流/密码弹窗
+          // 必须排在 RecordDialog 之后，否则会被记录弹窗盖住，表现为点击无反应。
+          if (state.showParamDialog)
+            _overlay(c.dismissParamDialog, const ParamDialog()),
+          if (state.showRecordDialog)
+            _overlay(c.dismissRecordDialog, const RecordDialog()),
+          if (state.showStartConfirmDialog)
+            _overlay(c.dismissStartConfirmDialog, const StartConfirmDialog()),
+          if (state.showLogisticsDialog)
+            _overlay(c.dismissLogisticsDialog, const LogisticsDialog()),
+          // 清除记录前会要求密码；此时记录弹窗仍开着，密码框必须在最上层。
+          if (state.showPasswordDialog)
+            _overlay(c.dismissPasswordDialog, const PasswordDialog()),
+          // 扫码页是全屏相机预览，必须盖住所有弹窗。
+          if (state.showQrScanner) const Positioned.fill(child: QrScannerScreen()),
+        ],
+      ),
     );
   }
 
@@ -159,8 +186,18 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
     for (final id in state.deviceOrder) {
       final d = state.devices[id];
       if (d == null) continue;
+      // MAC / Major / Minor 在渲染时过滤：改条件即时生效，清空后设备立刻回来。
+      // RSSI 已经在扫描回调里筛过，这里不重复判断。
+      if (!state.filter.matches(
+        mac: d.mac,
+        deviceId: d.deviceId,
+        beacon: d.ibeacon,
+      )) {
+        continue;
+      }
       (d.connected ? connected : scanned).add(d);
     }
+    final visibleCount = connected.length + scanned.length;
 
     return Column(
       children: [
@@ -172,6 +209,14 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: FilterPanel(
+            expanded: _showFilter,
+            onToggle: () => setState(() => _showFilter = !_showFilter),
+            deviceCount: visibleCount,
+          ),
+        ),
         Expanded(
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -187,10 +232,16 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> {
                   onEditParams: () => c.showParamEditor(d.deviceId),
                   onRecord: () => c.showRecordDialog(d.deviceId),
                 ),
-              if (scanned.isEmpty && connected.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: Text('No devices found. Tap scan.')),
+              if (visibleCount == 0)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: Text(
+                      state.filter.isActive
+                          ? '没有匹配的设备，试试放宽筛选条件'
+                          : 'No devices found. Tap scan.',
+                    ),
+                  ),
                 ),
             ],
           ),
