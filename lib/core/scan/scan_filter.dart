@@ -35,7 +35,13 @@ class ScanFilter {
       rssi < rssiDefault;
 
   /// RSSI 是否达到阈值（等于阈值算通过）。
-  bool rssiPasses(int value) => value >= rssiThreshold;
+  ///
+  /// **非负值一律视为无效**：iOS 的 CoreBluetooth 约定 RSSI=127 表示
+  /// 「该值不可用」（Apple 文档："A value of 127 is reserved and indicates
+  /// the RSSI was not available."），而 universal_ble 原样透传；
+  /// Android 偶尔也会给 0。真实 2.4G 信号不可能为正 dBm，
+  /// 若不拦，127 会绕过所有阈值进入列表，显示成「127 dBm」的假设备。
+  bool rssiPasses(int value) => value < 0 && value >= rssiThreshold;
 
   /// 设备是否通过 MAC / Major / Minor / RSSI 全部条件。
   ///

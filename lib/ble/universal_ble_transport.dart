@@ -57,7 +57,10 @@ class UniversalBleTransport implements BleTransport {
     return BleScanResult(
       deviceId: UniversalBle.canonicalDeviceId(d.deviceId),
       name: name,
-      rssi: d.rssi ?? 0,
+      // iOS 的 RSSI=127 是「不可用」保留值（Apple 文档），universal_ble
+      // 原样透传；Android 偶尔也给 0。非负值统一记为 -127，
+      // 既不会显示成「127 dBm」，也会被 RSSI 阈值挡掉。
+      rssi: (d.rssi == null || d.rssi! >= 0) ? -127 : d.rssi!,
       manufacturerData: manufacturer,
       serviceData: d.serviceData,
       services: d.services,
